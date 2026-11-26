@@ -177,7 +177,7 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 
 @Composable
 private fun errorText(state: FormUiState, field: FormField): String? =
-    state.clientErrors[field]?.let { stringResource(it) } ?: state.serverErrors[field]
+    state.serverErrors[field] ?: state.clientErrors[field]?.let { stringResource(it) }
 
 @Composable
 private fun FieldError(field: FormField, text: String?) {

@@ -38,6 +38,7 @@ class RequestDetailsViewModel(
         private set
 
     fun refresh() {
+        if (state.cancelling) return
         gate.launch(viewModelScope) { load() }
     }
 
@@ -52,7 +53,7 @@ class RequestDetailsViewModel(
     fun confirmCancel() {
         if (state.cancelling) return
         gate.cancel()
-        state = state.copy(confirmVisible = false, cancelling = true, cancelError = null)
+        state = state.copy(loading = false, confirmVisible = false, cancelling = true, cancelError = null)
 
         viewModelScope.launch {
             val code = container.session.current() ?: return@launch expireSession()

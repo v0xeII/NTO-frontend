@@ -1,7 +1,6 @@
 package ru.nto.guestmanagement.mobile.ui.login
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,13 +17,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,10 +35,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -53,8 +52,6 @@ import ru.nto.guestmanagement.mobile.ui.TestIds
 import ru.nto.guestmanagement.mobile.ui.common.containerViewModel
 
 private val ScreenBackground = Color(0xFFEEF2F8)
-private val CellBackground = Color.White
-private val CellBorder = Color(0xFFC5CCD8)
 private val MutedText = Color(0xFF6B7280)
 private val ErrorTint = Color(0xFFFDECEC)
 private val Ink = Color(0xFF111827)
@@ -123,10 +120,8 @@ private fun LoginContent(
                     fontWeight = FontWeight.Bold,
                     color = Ink,
                 )
-                Text(text = "Введите код сотрудника", color = MutedText)
-
                 Spacer(Modifier.height(4.dp))
-                CodeCells(
+                CodeField(
                     code = state.code,
                     isError = state.error != null,
                     onCodeChange = onCodeChange,
@@ -182,7 +177,7 @@ private fun isCodeChar(char: Char): Boolean = char in 'A'..'Z' || char in 'a'..'
 private fun hasFormatProblem(code: String): Boolean = code.length > 4 || code.any { !isCodeChar(it) }
 
 @Composable
-private fun CodeCells(
+private fun CodeField(
     code: String,
     isError: Boolean,
     onCodeChange: (String) -> Unit,
@@ -191,10 +186,17 @@ private fun CodeCells(
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
 
-    BasicTextField(
+    OutlinedTextField(
         value = code,
         onValueChange = onCodeChange,
+        label = { Text("Код сотрудника") },
         singleLine = true,
+        isError = isError || hasFormatProblem(code),
+        shape = ControlShape,
+        textStyle = MaterialTheme.typography.headlineSmall.copy(
+            fontFamily = FontFamily.Monospace,
+            textAlign = TextAlign.Center,
+        ),
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.None,
             autoCorrectEnabled = false,
@@ -203,46 +205,9 @@ private fun CodeCells(
         ),
         keyboardActions = KeyboardActions(onDone = { onDone() }),
         modifier = Modifier
+            .width(254.dp)
             .focusRequester(focusRequester)
             .testTag(TestIds.AUTH_CODE),
-        decorationBox = { _ ->
-            val cellCount = maxOf(4, code.length)
-            val cellWidth = minOf(56, (300 - 10 * (cellCount - 1)) / cellCount).dp
-            val errorColor = MaterialTheme.colorScheme.error
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                repeat(cellCount) { index ->
-                    val char = code.getOrNull(index)
-                    val active = index == code.length && index < cellCount
-                    val invalid = char != null && (index >= 4 || !isCodeChar(char))
-                    val borderColor = when {
-                        isError || invalid -> errorColor
-                        active -> MaterialTheme.colorScheme.primary
-                        else -> CellBorder
-                    }
-                    Box(
-                        modifier = Modifier
-                            .width(cellWidth)
-                            .height(64.dp)
-                            .clip(ControlShape)
-                            .background(if (invalid) ErrorTint else CellBackground)
-                            .border(if (active || isError || invalid) 2.dp else 1.dp, borderColor, ControlShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = when (char) {
-                                null -> ""
-                                ' ' -> "␣"
-                                else -> char.toString()
-                            },
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (invalid) errorColor else Ink,
-                            fontSize = 26.sp,
-                        )
-                    }
-                }
-            }
-        },
     )
 }
 
